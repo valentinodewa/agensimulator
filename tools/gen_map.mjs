@@ -170,12 +170,11 @@ const add = (cat, i, j, n, gapJ = rng() < 0.7) => { place(`b${++cnt}`, flip(pick
 
 // Lahan kosong di sisi barat Jl. Stasiun bagian selatan: aslinya tembok panjang + pohon besar, bukan deretan toko
 for (let j = 74; j <= 83; j++) for (let i = 26; i <= 36; i++) if (occ[j][i] === 0) { occ[j][i] = 2; if (ground[j][i] === T.trotoar) ground[j][i] = T.rumput; }
-// Jalan layang (4x10, naik di ujung selatan) dan tembok grafiti di lahan kosong barat daya
+// Tembok grafiti di lahan kosong barat daya (jalan layang dihapus: tidak bisa dilewati)
 const placeRect = (id, sprite, i, j, w, h) => {
   for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) occ[j + b][i + a] = 6;
   buildings.push({ id, sprite, i, j, n: Math.max(w, h), w, h });
 };
-placeRect("layang", "layang", 32, 74, 4, 10);
 placeRect("grafiti1", "tembok_grafiti", 26, 74, 3, 1);
 placeRect("grafiti2", "tembok_grafiti", 29, 74, 3, 1);
 // Pasar Wonokromo: gugusan los pasar rapat di sekitar Pasar Induk (lorong 1 tile)

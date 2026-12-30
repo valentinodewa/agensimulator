@@ -28,7 +28,6 @@ const MANIFEST = {
   halte:            { src: B + "halte.png", w: 3 * TW },
   masjid:           { src: B + "masjid.png", w: 5 * TW },
   spbu:             { src: B + "spbu.png", w: 4 * TW },
-  layang:           { src: B + "layang.png", w: 7 * TW },          // footprint 4x10: lebar = (4+10)*TW/2
   tembok_grafiti:   { src: B + "tembok_grafiti.png", w: 2 * TW },  // footprint 3x1
   // props
   pohon:  { src: T + "pohon.png", w: 150 },
