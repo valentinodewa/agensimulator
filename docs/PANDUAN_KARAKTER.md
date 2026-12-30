@@ -1,4 +1,4 @@
-> **Untuk salin-tempel langsung, pakai [PROMPT_KARAKTER.md](PROMPT_KARAKTER.md).** Dokumen ini hanya penjelasan.
+> **Untuk salin-tempel langsung, pakai [PROMPT_KARAKTER.md](prompt/PROMPT_KARAKTER.md).** Dokumen ini hanya penjelasan.
 
 # Panduan aset karakter berlapis (Nano Banana)
 

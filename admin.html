@@ -27,6 +27,11 @@
   dialog { border: 3px solid var(--edge); border-radius: 14px; background: var(--paper); color: var(--ink); max-width: 420px; width: calc(100% - 32px); }
   dialog::backdrop { background: rgba(0,0,0,.45); } dialog form { display: grid; gap: 12px; }
   .scroll { overflow-x: auto; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .slot { background: #fffaf0; border: 2px solid var(--edge); border-radius: 10px; padding: 8px; display: grid; gap: 6px; align-content: start; }
+  .slot .pv { height: 110px; background: #d9d4c4 center/contain no-repeat; border-radius: 6px; display: grid; place-items: center; font-size: 12px; color: #6b6554; }
+  .slot b { font-size: 15px; } .slot small { opacity: .7; } .slot .btn { min-height: 36px; font-size: 13px; padding: 0 8px; flex: 1 1 auto; }
+  .t-on { background: var(--ok); } .t-off { background: #8a8470; }
 </style>
 </head>
 <body>
@@ -60,6 +65,13 @@
     <section>
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sedang aktif</h2><button id="kill" class="btn danger" type="button" style="flex:none">Matikan semua</button></div>
       <div id="activeList" class="scroll" style="margin-top:10px"></div>
+    </section>
+
+    <section>
+      <h2>Sponsor baliho</h2>
+      <p class="muted" style="margin:0 0 10px">Unggah gambar (PNG/JPG/WebP, maks 1 MB) lalu cek pratinjaunya sebelum diaktifkan. Slot kosong tampil sebagai papan "TERSEDIA". Ukuran saran: tiang 1200×600, dua tiang 1500×500, potret/halte 600×1200, atap 1200×600.</p>
+      <div id="slots" class="slots"></div>
+      <p id="bmsg" class="msg"></p>
     </section>
 
     <section>

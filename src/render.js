@@ -7,11 +7,12 @@ const SLAB = 0.07; // tebal lempeng bangunan (fraksi lebar) di bawah sudut bawah
 function buildDrawables(sprites) {
   const list = [];
   for (const b of buildings) {
-    const img = sprites[b.sprite];
+    const key = b.baliho ? b.id : b.sprite;            // baliho: gambar per slot (isi sponsor bisa berganti)
+    const img = sprites[key];
     const bw = b.w ?? b.n, bh = b.h ?? b.n;   // footprint persegi (n) atau persegi panjang (w x h)
     const c = project(b.i + bw / 2, b.j + bh / 2);
     const bottom = project(b.i + bw, b.j + bh).y + img.width * SLAB;
-    list.push({ img, x: c.x, y: bottom, i0: b.i, j0: b.j, i1: b.i + bw, j1: b.j + bh });
+    list.push({ get img() { return sprites[key]; }, x: c.x, y: bottom, i0: b.i, j0: b.j, i1: b.i + bw, j1: b.j + bh });
   }
   for (const p of props) {
     const img = sprites[p.sprite];

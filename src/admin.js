@@ -3,6 +3,10 @@
 import { signIn, signOut, currentUser, authConfigured } from "./auth.js";
 import { rest, CloudError, serverNow } from "./cloud.js";
 import { EVENT_TYPES, AREA_LABEL } from "./events.js";
+import { buildings } from "./map.js";
+import { getToken } from "./auth.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+import { SPONSOR_BUCKET } from "./sponsors.js";
 
 const $ = (id) => document.getElementById(id);
 let type = null, timer = null;
@@ -83,6 +87,71 @@ async function kill() {
   refresh();
 }
 
+// ───────── Sponsor baliho ─────────
+const SLOTS = buildings.filter((b) => b.baliho);
+const MODEL_LABEL = { baliho_tiang: "Tiang tunggal", baliho_dua_tiang: "Dua tiang", baliho_potret: "Potret", baliho_atap: "Atap", baliho_halte: "Papan halte" };
+const ALLOWED = ["image/png", "image/jpeg", "image/webp"], MAX_BYTES = 1024 * 1024;
+const objName = (url) => (url || "").split(`/${SPONSOR_BUCKET}/`)[1]?.split("?")[0];
+
+async function storage(method, name, body, type) {
+  const token = await getToken();
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${SPONSOR_BUCKET}/${name}`, {
+    method, body,
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token, ...(type ? { "Content-Type": type } : {}) },
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Unggah gagal");
+}
+const setSlot = (id, url, active) => rest("/rpc/admin_set_sponsor", { method: "POST", body: { p_id: id, p_url: url, p_active: active } });
+
+let sponsorRows = {};
+async function refreshSlots() {
+  try { sponsorRows = Object.fromEntries((await rest("/sponsor_slots?select=id,image_url,active")).map((r) => [r.id, r])); }
+  catch (e) { say($("bmsg"), e.code === "42P01" || e.code === "PGRST205" ? "Tabel sponsor belum ada: jalankan supabase/sponsor.sql di Supabase." : errText(e), "bad"); }
+  $("slots").innerHTML = SLOTS.map((b) => {
+    const r = sponsorRows[b.id] || {};
+    return `<div class="slot"><div class="row" style="justify-content:space-between"><b>${b.id}</b><span class="tag ${r.active ? "t-on" : "t-off"}">${r.active ? "aktif" : r.image_url ? "belum aktif" : "kosong"}</span></div>
+      <small>${MODEL_LABEL[b.sprite] || b.sprite} · petak ${b.i},${b.j}</small>
+      <div class="pv" style="${r.image_url ? `background-image:url('${esc(r.image_url)}')` : ""}">${r.image_url ? "" : "TERSEDIA"}</div>
+      <div class="row"><label class="btn" style="display:grid;place-items:center">Pilih gambar<input type="file" accept="${ALLOWED.join(",")}" data-up="${b.id}" hidden></label>
+      ${r.image_url ? `<button class="btn ${r.active ? "" : "primary"}" data-tg="${b.id}" type="button">${r.active ? "Nonaktifkan" : "Aktifkan"}</button><button class="btn danger" data-rm="${b.id}" type="button">Hapus</button>` : ""}</div></div>`;
+  }).join("");
+  document.querySelectorAll("[data-up]").forEach((i) => (i.onchange = () => upload(i.dataset.up, i.files[0])));
+  document.querySelectorAll("[data-tg]").forEach((b) => (b.onclick = () => toggle(b.dataset.tg)));
+  document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => remove(b.dataset.rm)));
+}
+
+async function upload(id, file) {
+  if (!file) return;
+  if (!ALLOWED.includes(file.type)) return say($("bmsg"), "Hanya PNG, JPG, atau WebP.", "bad");
+  if (file.size > MAX_BYTES) return say($("bmsg"), `Berkas ${(file.size / 1024).toFixed(0)} KB, maksimal 1024 KB.`, "bad");
+  if (!(await confirmDlg(`Unggah ${file.name} ke ${id}? Gambar baru belum tampil di game sampai kamu mengaktifkannya.`))) return refreshSlots();
+  say($("bmsg"), "Mengunggah…");
+  const name = `${id}-${Date.now()}.${file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg"}`;
+  try {
+    await storage("POST", name, file, file.type);
+    await setSlot(id, `${SUPABASE_URL}/storage/v1/object/public/${SPONSOR_BUCKET}/${name}`, false);
+    const old = objName(sponsorRows[id]?.image_url); if (old) storage("DELETE", old).catch(() => {});
+    say($("bmsg"), `${id}: gambar tersimpan (belum aktif). Cek pratinjau, lalu Aktifkan.`, "ok");
+  } catch (e) { say($("bmsg"), errText(e), "bad"); }
+  refreshSlots();
+}
+
+async function toggle(id) {
+  const r = sponsorRows[id]; if (!r?.image_url) return;
+  if (!(await confirmDlg(r.active ? `Nonaktifkan sponsor ${id}? Papan kembali "TERSEDIA".` : `Aktifkan gambar ini di ${id}? Semua pemain akan melihatnya.`))) return;
+  try { await setSlot(id, r.image_url, !r.active); say($("bmsg"), `${id} ${r.active ? "dinonaktifkan" : "aktif"}.`, "ok"); }
+  catch (e) { say($("bmsg"), errText(e), "bad"); }
+  refreshSlots();
+}
+
+async function remove(id) {
+  const r = sponsorRows[id]; if (!r?.image_url) return;
+  if (!(await confirmDlg(`Hapus gambar ${id} secara permanen?`))) return;
+  try { await setSlot(id, null, false); const n = objName(r.image_url); if (n) await storage("DELETE", n).catch(() => {}); say($("bmsg"), `${id} dikosongkan.`, "ok"); }
+  catch (e) { say($("bmsg"), errText(e), "bad"); }
+  refreshSlots();
+}
+
 // ───────── Sesi ─────────
 async function enter() {
   const u = currentUser();
@@ -97,7 +166,7 @@ async function enter() {
     if (!me.length) { $("login").classList.remove("hidden"); say($("lmsg"), "Akun ini bukan admin.", "bad"); signOut(); $("out").classList.add("hidden"); $("who").textContent = ""; return; }
   } catch (e) { $("login").classList.remove("hidden"); say($("lmsg"), errText(e), "bad"); return; }
   $("panel").classList.remove("hidden");
-  refresh(); timer = setInterval(refresh, 5000);
+  refresh(); refreshSlots(); timer = setInterval(refresh, 5000);
 }
 
 buildForm();

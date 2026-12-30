@@ -16,6 +16,7 @@ import { STEPS, DONE, evaluate, fillText } from "./tutorial.js";
 import { createMoments } from "./moments.js";
 import { officers, resetOfficers, updateOfficers, coolDown, officerActor } from "./officers.js";
 import { openHome } from "./home.js";
+import { loadSponsors } from "./sponsors.js";
 import { currentUser, authConfigured } from "./auth.js";
 import { fetchActiveEvents, pullSave, pushSave } from "./cloud.js";
 import { setActive, active as activeEvents, EVENT_TYPES, AREA_LABEL, effectiveHeat } from "./events.js";
@@ -70,10 +71,12 @@ function nearestAgent(p) {
 }
 
 async function start() {
-  const assets = await loadAssets(buildings.map((b) => b.sprite));
+  const slots = buildings.filter((b) => b.baliho);
+  const assets = await loadAssets(buildings.filter((b) => !b.baliho).map((b) => b.sprite), slots);
   document.getElementById("loading").remove();
   const avatarOn = await assets.avatarReady();   // fitur dandan aktif hanya bila kedua badan sudah ada
   if (avatarOn && state.gender) await assets.setLook(state.gender, state.outfit);
+  loadSponsors(slots, assets.paintBaliho);
   const input = createInput(canvas);
   const renderer = createRenderer(canvas, assets);
   seedNpcs(9, playerStart);

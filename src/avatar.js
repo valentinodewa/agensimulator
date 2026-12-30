@@ -1,4 +1,4 @@
-// Katalog dan aturan penampilan karakter (murni, tanpa DOM). Aset: assets/karakter/<bagian>/<id>.png, lihat PANDUAN_KARAKTER.md.
+// Katalog dan aturan penampilan karakter (murni, tanpa DOM). Aset: assets/karakter/<bagian>/<id>.png, lihat docs/PANDUAN_KARAKTER.md.
 export const GENDERS = ["pria", "wanita"];
 export const GENDER_LABEL = { pria: "Pria", wanita: "Wanita" };
 

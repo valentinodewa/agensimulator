@@ -3,7 +3,7 @@ Alat ini memotong tiap frame, membuang sisa kulit/garis wajah yang ikut tergamba
 
   python tools/fit_hair.py hasil.jpeg cepak,belah,ikal [--scale 0.72] [--adj id=dx,dy,skala,klip ...]
   --adj: koreksi per gaya (piksel frame; skala pengali; klip = tinggi maksimum rambut, buang sisanya). Contoh: --adj kuncir=-6,-6,1.06 --adj ikal=0,0,1,150
-Format hasil: gambar 2x2 blok (lihat PROMPT_KARAKTER.md), latar magenta #FF00FF.
+Format hasil: gambar 2x2 blok (lihat docs/prompt/PROMPT_KARAKTER.md), latar magenta #FF00FF.
 """
 import sys, os
 import numpy as np

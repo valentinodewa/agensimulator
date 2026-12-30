@@ -1,7 +1,7 @@
 """Hapus latar magenta dan potong sheet aset jadi sprite.
 
 Jalankan dari D:\\cbgame:  python tools/prep_assets.py
-Masukan : D:\\cbgame\\*.jpeg (asli, tidak diubah)
+Masukan : data/asli/lembar_lama/*.jpeg (asli, tidak diubah; git-ignored)
 Keluaran: D:\\cbgame\\assets\\<sheet>\\*.png + atlas JSON untuk sheet berbingkai
 """
 import json
@@ -14,6 +14,7 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets"
+SRC = ROOT / "data" / "asli" / "lembar_lama"
 DOWN = 4      # skala mask untuk pelabelan
 MERGE = 5     # dilasi (di skala DOWN) untuk menyatukan bagian satu sprite
 MIN_AREA = 60 # piksel (skala DOWN) agar bukan noda
@@ -194,11 +195,11 @@ def main():
     OUT.mkdir()
     # logo: latar krem, tidak di-key
     (OUT / "logo").mkdir()
-    Image.open(ROOT / "logo.jpeg").convert("RGB").save(OUT / "logo" / "logo.png")
+    Image.open(SRC / "logo.jpeg").convert("RGB").save(OUT / "logo" / "logo.png")
 
     report = {}
     for sheet in list(STATIC) + list(FRAMES):
-        img = key_magenta(Image.open(ROOT / f"{sheet}.jpeg"), glow=(sheet == "ikon_barang"), shadow=(sheet not in FRAMES))
+        img = key_magenta(Image.open(SRC / f"{sheet}.jpeg"), glow=(sheet == "ikon_barang"), shadow=(sheet not in FRAMES))
         alpha = np.asarray(img.getchannel("A"))
         want = len(FRAMES[sheet][0]) * FRAMES[sheet][1] if sheet in FRAMES else len(STATIC[sheet])
         boxes = grid_boxes(alpha, len(FRAMES[sheet][0]), FRAMES[sheet][1]) if sheet in FRAMES else None

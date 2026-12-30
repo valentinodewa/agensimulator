@@ -163,7 +163,7 @@ const withGap = (i, j, n, gapJ) => {                      // celah 1 tile di sis
   if (gapJ) for (let a = 0; a <= n; a++) if (inMap(i + a, j + n) && occ[j + n][i + a] === 0) occ[j + n][i + a] = 2;
 };
 // Bangunan berpapan nama tidak boleh dicermin (tulisan jadi terbalik). rng() tetap dipanggil supaya peta lain tidak berubah.
-const SIGNED = /^(ruko_roti|ruko_soto|ruko_toko)\./;
+const SIGNED = /^(ruko_roti|ruko_soto|ruko_toko|ruko_apotek|ruko_laundry|ruko_bakso|minimart|pangkas)\./;
 const flip = (id) => { const f = rng() < 0.5; return f && !SIGNED.test(id) ? id + ".f" : id; };
 let cnt = 0;
 const add = (cat, i, j, n, gapJ = rng() < 0.7) => { place(`b${++cnt}`, flip(pick(CATALOG[cat])), i, j, n); withGap(i, j, n, gapJ); };
@@ -185,6 +185,30 @@ for (let j = 49; j <= 70; j += 5) for (let i = 23; i <= 35; i += 5) {
 }
 // sisa bangunan mengikuti ukuran dan jenis bangunan OSM di tiap lokasi; dekat jalan besar lebih komersial
 const majorDist = (i, j) => { let m = 99; for (const r of roads) { if (r.w < 2) continue; const q = roadRect(r); m = Math.min(m, Math.max(q.i0 - i, 0, i - q.i1) + Math.max(q.j0 - j, 0, j - q.j1)); } return m; };
+// Baliho sponsor (BL-01..): berdiri di lahan kosong 3-8 tile dari jalan besar, saling berjarak. Gambar sponsor diisi lewat dashboard admin.
+// w x h = footprint (sumbu i x j); model = nama sprite di assets/baliho/.
+const BALIHO = [
+  ["baliho_tiang", 2, 1], ["baliho_dua_tiang", 3, 1], ["baliho_potret", 1, 1], ["baliho_atap", 3, 2],
+  ["baliho_tiang", 2, 1], ["baliho_halte", 1, 1], ["baliho_dua_tiang", 3, 1], ["baliho_tiang", 2, 1],
+  ["baliho_potret", 1, 1], ["baliho_halte", 1, 1], ["baliho_atap", 3, 2], ["baliho_tiang", 2, 1],
+];
+const freeRect = (i, j, w, h) => { for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (!inMap(i + a, j + b) || occ[j + b][i + a] !== 0) return false; return true; };
+const placedBL = [];
+BALIHO.forEach(([model, w, h], k) => {
+  const cand = [];
+  for (let j = 2; j < ROWS - 2; j++) for (let i = 2; i < COLS - 2; i++) {
+    if (!freeRect(i, j, w, h)) continue;
+    const d = majorDist(i, j);
+    if (d < 3 || d > 8) continue;
+    if (placedBL.some(([a, b]) => Math.hypot(a - i, b - j) < 13)) continue;
+    cand.push([i, j]);
+  }
+  if (!cand.length) throw new Error(`tidak ada tempat untuk baliho BL-${String(k + 1).padStart(2, "0")}`);
+  const [i, j] = pick(cand);
+  placedBL.push([i, j]);
+  for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { occ[j + b][i + a] = 6; ground[j + b][i + a] = T.trotoar; }
+  buildings.push({ id: `BL-${String(k + 1).padStart(2, "0")}`, sprite: model, i, j, n: Math.max(w, h), w, h, baliho: true });
+});
 for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
   if (occ[j][i] !== 0 || covAvg(i, j, 1) < 0.18 || rng() > 0.92) continue;
   const a = area[j][i], k = kind[j][i], front = majorDist(i, j) <= 6;
@@ -192,19 +216,22 @@ for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
   if (k === "market") { cat = "los"; n = 4; }
   else if (k === "civic" && a > 220) { cat = "gedung"; n = 5; }
   else if (k === "civic") { cat = "rukoL"; n = 4; }
-  else if (a < 45) { [cat, n] = rng() < 0.65 ? ["rumah", 2] : front ? pick([["ruko", 3], ["kiosS", 2], ["kios", 3]]) : ["ruko", 3]; }
-  else if (a < 110) { [cat, n] = front ? pick([["ruko", 3], ["kios", 3], ["warungS", 3]]) : pick([["rumah", 2], ["ruko", 3], ["rumah", 2]]); }
-  else if (a < 260) { [cat, n] = front ? pick([["warung", 4], ["kios", 3], ["rukoL", 4], ["ruko", 3]]) : pick([["ruko", 3], ["rukoL", 4], ["warungS", 3], ["ruko", 3]]); }
+  else if (a < 45) { [cat, n] = rng() < 0.65 ? ["rumah", 2] : front ? pick([["ruko", 3], ["kiosS", 2], ["kios", 3]]) : ["rumahM", 3]; }
+  else if (a < 110) { [cat, n] = front ? pick([["ruko", 3], ["kios", 3], ["warungS", 3]]) : pick([["rumah", 2], ["rumahM", 3], ["rumah", 2], ["warungS", 3]]); }
+  else if (a < 260) { [cat, n] = front ? pick([["warung", 4], ["kios", 3], ["rukoL", 4], ["ruko", 3]]) : pick([["rumahM", 3], ["rumahL", 4], ["warungS", 3], ["ruko", 3]]); }
   else { [cat, n] = front ? pick([["warung", 4], ["los", 4], ["rukoL", 4]]) : pick([["rukoL", 4], ["los", 4], ["gedung", 5]]); }
   while (n > 2 && !freeBox(i, j, n)) n--;                 // ruang sempit: perkecil
   if (!freeBox(i, j, n)) continue;
   if (cat === "gedung" && n < 5) cat = n >= 4 ? "rukoL" : "ruko";
   if (cat === "rukoL" && n < 4) cat = n === 3 ? "ruko" : "rumah";
+  if (cat === "rumahL" && n < 4) cat = n === 3 ? "rumahM" : "rumah";
+  if (cat === "rumahM" && n < 3) cat = "rumah";
   if (cat === "ruko" && n < 3) cat = "rumah";
   if (cat === "los" && n < 4) cat = n === 3 ? "kios" : "kiosS";
   if (cat === "warung" && n < 4) cat = n === 3 ? "warungS" : "kiosS";
   if (cat === "kios" && n < 3) cat = "kiosS";
-  if (cat === "ruko" && n === 3 && front && rng() < 0.65) cat = "rukoSign";
+  if (cat === "ruko" && n === 3 && front && rng() < 0.85) cat = "rukoSign";
+  if (cat === "kiosS" && n === 2 && front && rng() < 0.15) cat = "kiosSign";
   add(cat, i, j, n);
 }
 
@@ -309,6 +336,6 @@ export const alleySpawn = ${JSON.stringify(alleySpawn)};
 export const peronTarget = { i: 49.5, j: 44.5 };
 `;
 fs.writeFileSync("src/map_data.js", js);
-const bySize = {}; for (const b of buildings) bySize[b.n] = (bySize[b.n] || 0) + 1;
+const bySize = {}; for (const b of buildings.filter((x) => !x.baliho)) bySize[b.n] = (bySize[b.n] || 0) + 1;
 const types = new Set(buildings.map((b) => b.sprite.replace(/\.f$/, "")));
 console.log(`peta ${COLS}x${ROWS}: ${buildings.length} bangunan (${cnt} pengisi), per ukuran`, JSON.stringify(bySize), `${types.size} varian unik, ${props.length} prop, ${lanes.length} jalur pembeli, ${(100 * reach / walk).toFixed(0)}% sel terjangkau`);

@@ -115,7 +115,47 @@ async function buildVariants(ids, sprites) {
   for (const id of want) make(id);
 }
 
-export async function loadAssets(variantIds = []) {
+// Baliho: model (assets/baliho/<model>.png + baliho.json berisi 4 sudut bidang iklan) + isi per slot.
+async function loadBaliho(sprites) {
+  const meta = await fetch("assets/baliho/baliho.json").then((r) => r.json());
+  const models = {};
+  await Promise.all(Object.entries(meta).map(async ([name, m]) => {
+    const img = await loadImage(`assets/baliho/${name}.png`), k = 0.5;   // berkas disimpan 2x lebar dunia
+    models[name] = { canvas: prescale(img, img.width * k, img.height * k), quad: m.quad.map(([x, y]) => [x * k, y * k]) };
+    sprites[name] = models[name].canvas;
+  }));
+  // Pasang gambar sponsor (img) atau papan "TERSEDIA" (img null) pada bidang iklan slot `id`.
+  return function paint(id, model, img) {
+    const m = models[model]; if (!m) return;
+    const [tl, tr, , bl] = m.quad;
+    const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const fw = Math.round(len(tl, tr) * 2), fh = Math.round(len(tl, bl) * 2);
+    const face = document.createElement("canvas"); face.width = fw; face.height = fh;
+    const f = face.getContext("2d");
+    if (img) {                                   // isi penuh bidang, potong kelebihan (cover)
+      const s = Math.max(fw / img.width, fh / img.height), dw = img.width * s, dh = img.height * s;
+      f.imageSmoothingQuality = "high"; f.drawImage(img, (fw - dw) / 2, (fh - dh) / 2, dw, dh);
+    } else {
+      f.fillStyle = "#b9bec4"; f.fillRect(0, 0, fw, fh);
+      f.strokeStyle = "#6b7077"; f.lineWidth = Math.max(4, fw * 0.015); f.strokeRect(f.lineWidth, f.lineWidth, fw - 2 * f.lineWidth, fh - 2 * f.lineWidth);
+      f.fillStyle = "#474c52"; f.textAlign = "center"; f.textBaseline = "middle";
+      const u = Math.min(fw / 7, fh / 3);
+      f.font = `800 ${u}px system-ui, sans-serif`; f.fillText("TERSEDIA", fw / 2, fh * 0.42);
+      f.font = `700 ${u * 0.6}px system-ui, sans-serif`; f.fillText(id, fw / 2, fh * 0.68);
+    }
+    const c = document.createElement("canvas"); c.width = m.canvas.width; c.height = m.canvas.height;
+    const g = c.getContext("2d");
+    g.drawImage(m.canvas, 0, 0);
+    g.save();
+    g.beginPath(); m.quad.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip();
+    g.setTransform((tr[0] - tl[0]) / fw, (tr[1] - tl[1]) / fw, (bl[0] - tl[0]) / fh, (bl[1] - tl[1]) / fh, tl[0], tl[1]);
+    g.drawImage(face, 0, 0);
+    g.restore();
+    sprites[id] = c;
+  };
+}
+
+export async function loadAssets(variantIds = [], balihoSlots = []) {
   const sprites = {};
   await Promise.all(Object.entries(MANIFEST).map(async ([id, m]) => {
     const img = await loadImage(m.src);
@@ -123,6 +163,8 @@ export async function loadAssets(variantIds = []) {
   }));
 
   await buildVariants(variantIds, sprites);
+  const paintBaliho = await loadBaliho(sprites);
+  for (const b of balihoSlots) paintBaliho(b.id, b.sprite, null);
 
   const sheets = {};
   await Promise.all(Object.entries(SHEETS).map(async ([id, s]) => {
@@ -185,7 +227,7 @@ export async function loadAssets(variantIds = []) {
   const availableOptions = async (part, gender) =>
     (await Promise.all(optionsFor(part, gender).map(async (o) => (o.none || (await tryImage(layerPath(part, o.id)))) ? o : null))).filter(Boolean);
 
-  return { sprites, sheets, setLook, buildLook, avatarReady, availableOptions, legacySheet: legacy };
+  return { sprites, sheets, paintBaliho, setLook, buildLook, avatarReady, availableOptions, legacySheet: legacy };
 }
 
 // Skala seluruh atlas per frame supaya tepi frame tidak bocor. img boleh gambar atau canvas.
