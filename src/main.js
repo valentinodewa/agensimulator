@@ -101,7 +101,7 @@ async function start() {
   document.getElementById("btnStall").addEventListener("click", () => {
     if (busy) return;
     state.stallOpen = !state.stallOpen;
-    toast(state.stallOpen ? "Lapak dibuka" : "Lapak ditutup: istirahat dan Heat turun");
+    toast(state.stallOpen ? "Lapak dibuka" : "Lapak ditutup: kamu istirahat dan petugas jadi tenang");
     save(); updateHud();
   });
   document.getElementById("btnTray").addEventListener("click", () => {
@@ -122,14 +122,14 @@ async function start() {
     if (busy) return setAction(null);
     if (state.stallOpen) {
       const buyer = nearestBuyer(player);
-      if (buyer) return setAction(buyer.sultan ? "Layani Sultan" : "Tawarkan", () => (buyer.sultan ? sellToSultan(buyer) : sellTo(buyer)));
+      if (buyer) return setAction(buyer.sultan ? "Layani Sultan" : "Tawarkan dagangan", () => (buyer.sultan ? sellToSultan(buyer) : sellTo(buyer)), buyer.sultan ? "bintang" : "tawar");
     }
-    if (!tutOn() && isEmergency(state)) return setAction("Mode Darurat", () => { busy = true; openDarurat(() => { busy = false; }); });
+    if (!tutOn() && isEmergency(state)) return setAction("Bantuan Modal", () => { busy = true; openDarurat(() => { busy = false; }); }, "modal");
     if (state.confiscated.length && distToBuilding(buildingById.pos_penertiban, player) <= POS_RANGE) {
-      return setAction("Tebus sitaan", () => { busy = true; openTebus(() => { busy = false; }); });
+      return setAction("Ambil barang disita", () => { busy = true; openTebus(() => { busy = false; }); }, "tebus");
     }
     const agent = nearestAgent(player);
-    if (agent) return setAction("Kulakan · " + agent.name, () => { busy = true; openKulakan(agent, () => { busy = false; }); });
+    if (agent) return setAction("Belanja dagangan", () => { busy = true; openKulakan(agent, () => { busy = false; }); }, "belanja", agent.name);
     setAction(null);
   }
 
@@ -151,7 +151,7 @@ async function start() {
     openMoney(pk, (choice) => {
       busy = false;
       const r = moments.resolvePickup(pk, choice); tutPickups++;
-      toast(r.kind === "balik" ? `Pemiliknya berterima kasih! Reputasi +${r.rep}` : `Uang disimpan +Rp${r.cash.toLocaleString("id-ID")}${r.heat ? ` · Heat +${r.heat} (ada petugas)` : ""}`);
+      toast(r.kind === "balik" ? `Pemiliknya berterima kasih! Reputasi +${r.rep}` : `Uang disimpan +Rp${r.cash.toLocaleString("id-ID")}${r.heat ? ` · petugas makin waspada (+${r.heat})` : ""}`);
       save(); updateHud();
     });
   }
@@ -166,7 +166,7 @@ async function start() {
       if (r.ok) {
         const restricted = isRestricted(player.i, player.j);
         const add = transactionHeat({ restricted, heat: state.heat });
-        if (add) { state.heat = clampHeat(state.heat + add); if (restricted) toast("Jualan di zona larangan! Heat naik"); }
+        if (add) { state.heat = clampHeat(state.heat + add); if (restricted) toast("Jualan di tempat terlarang! Petugas makin waspada"); }
         save(); updateHud();
       }
     });
@@ -268,7 +268,7 @@ async function start() {
       const pk = moments.fx().pickups[0]; if (pk) target = pk;
     }
     lastStep = id;
-    setKulakTip(id === "kulakan" ? "Tutorial: tekan + sampai 3 air, 6 gorengan, 4 tisu (8 slot, sekitar Rp18.000), lalu tekan Beli." : null);
+    setKulakTip(id === "kulakan" ? "Tutorial: tekan + sampai 3 air, 6 gorengan, 4 tisu (8 petak, sekitar Rp18.000), lalu tekan Beli." : null);
     setSaleTip(id === "layani" || id === "jual_peron" ? "Tips: anak kos peka harga, coba Murah. Pekerja kantor tidak peka, coba Patok. Warga dan ojol: Normal." : null);
     setTutorial(isModalOpen() ? null : {
       title: fillText(s.title, ctx),
@@ -317,11 +317,11 @@ async function start() {
       const v = mm.stunned ? { x: 0, y: 0 } : input.vector();
       const dashing = input.dashHeld() && canDash(state) && !mm.stunned;
       updatePlayer(dt, v, { dash: dashing, slow: state.exhausted, mul: mm.speedMul });
-      updateNpcs(dt, player);
+      updateNpcs(dt, player, Date.now(), state.stallOpen);
       const { seen, caught } = updateOfficers(dt, player, effectiveHeat(state.heat, player, Date.now()));
       const restricted = isRestricted(player.i, player.j);
       updateSurvival(dt, seen, restricted, mm.extraHeatCool);
-      if (restricted && !wasRestricted) toast("Zona larangan: jualan di sini menaikkan Heat");
+      if (restricted && !wasRestricted) toast("Tempat terlarang berjualan: kalau jualan di sini, petugas makin waspada");
       wasRestricted = restricted;
 
       if (!tutOn()) state.clock += dt / DAY_SECONDS;   // jam dibekukan selama tutorial

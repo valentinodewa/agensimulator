@@ -16,10 +16,18 @@ actionBtn.addEventListener("click", () => actionFn && actionFn());
 
 export const isModalOpen = () => modal.style.display === "flex";
 
-export function setAction(label, fn) {
+const ACTION_ICON = { tawar: "assets/ikon_tombol/nego.png", belanja: "assets/ikon_tombol/tas.png", bintang: "assets/ikon_tombol/bintang.png", modal: "assets/ikon_barang/hati.png", tebus: "assets/ikon_barang/koin.png" };
+let actionKey = "";
+// label = teks utama, sub = baris kecil di bawahnya (opsional), icon = kunci dari ACTION_ICON.
+export function setAction(label, fn, icon, sub) {
   actionFn = fn;
-  actionBtn.style.display = label ? "block" : "none";
-  if (label) actionBtn.textContent = label;
+  actionBtn.style.display = label ? "flex" : "none";
+  const key = label ? label + "|" + (sub || "") + "|" + (icon || "") : "";
+  if (label && key !== actionKey) {
+    actionBtn.innerHTML = (ACTION_ICON[icon] ? `<img class="ic" src="${ACTION_ICON[icon]}" alt="">` : "") +
+      `<span>${label}${sub ? `<small>${sub}</small>` : ""}</span>`;
+  }
+  actionKey = key;
 }
 export const triggerAction = () => actionFn && actionFn();
 
@@ -42,10 +50,10 @@ export function updateHud() {
   const tier = repTier(state.rep).min;
   if (lastTier !== null && tier > lastTier) sfx("naik");
   if (lastTier !== null && tier !== lastTier)
-    toast(tier > lastTier ? `Reputasi naik: ${repTier(state.rep).label}! Pembeli lebih mudah beli dan toleran harga` : `Reputasi turun: ${repTier(state.rep).label}`);
+    toast(tier > lastTier ? `Reputasimu naik jadi "${repTier(state.rep).label}". Pembeli jadi lebih mudah membeli` : `Reputasimu turun jadi "${repTier(state.rep).label}"`);
   lastTier = tier;
   const emerg = isEmergency(state);
-  if (emerg && lastEmerg === false) toast("Kas habis! Tekan tombol Mode Darurat");
+  if (emerg && lastEmerg === false) toast("Uangmu habis! Tekan tombol Bantuan Modal");
   lastEmerg = emerg;
   const used = slotsOf(state.inv);
   const lv = heatLevel(state.heat);
@@ -58,7 +66,7 @@ export function updateHud() {
     `<div class="chip heat-${lv.id}">${lv.label} <div class="meter"><i style="width:${Math.round(state.heat)}%"></i></div></div>` +
     `<div class="chip rep-${repTier(state.rep).min}">${repTier(state.rep).label} <small>${state.rep}</small></div>`;
   const stall = document.getElementById("btnStall");
-  stall.textContent = state.stallOpen ? "Tutup" : "Buka";
+  stall.querySelector("span").textContent = state.stallOpen ? "Tutup lapak" : "Buka lapak";
 }
 
 function open(html) { panel.innerHTML = html; modal.style.display = "flex"; }
@@ -84,19 +92,19 @@ export function openKulakan(agent, onClose) {
     const used = slotsOf(state.inv);
     const rows = ITEM_IDS.map((k) => `
       <div class="row">${icon(k)}
-        <div class="grow"><b>${ITEMS[k].name}</b><div class="sub">${fmtRp(buyPrice(k, agent))} · stok ${stock[k]} · ${ITEMS[k].slot} slot · punya ${state.inv[k]}${ITEMS[k].dailyMax ? ` · batas hari ini ${state.today.bought[k] || 0}/${ITEMS[k].dailyMax}` : ""}</div></div>
+        <div class="grow"><b>${ITEMS[k].name}</b><div class="sub">${fmtRp(buyPrice(k, agent))} per buah · stok di sini ${stock[k]} · memakan ${ITEMS[k].slot} petak · kamu punya ${state.inv[k]}${ITEMS[k].dailyMax ? ` · boleh beli hari ini ${state.today.bought[k] || 0}/${ITEMS[k].dailyMax}` : ""}</div></div>
         <div class="qty"><button class="btn" data-d="-1" data-k="${k}">−</button><b>${qty[k]}</b><button class="btn" data-d="1" data-k="${k}">+</button></div>
       </div>`).join("");
-    open(`<h2>Kulakan · ${agent.name}</h2>${kulakTip ? `<p class="tip">${kulakTip}</p>` : ""}${rows}
-      <div class="row"><div class="grow">Total <b>${fmtRp(cost)}</b><div class="sub">Kas ${fmtRp(state.cash)} · nampan ${used + add}/${CAPACITY} slot</div></div></div>
+    open(`<h2>Belanja dagangan · ${agent.name}</h2>${kulakTip ? `<p class="tip">${kulakTip}</p>` : ""}${rows}
+      <div class="row"><div class="grow">Total <b>${fmtRp(cost)}</b><div class="sub">Uangmu ${fmtRp(state.cash)} · nampan terisi ${used + add} dari ${CAPACITY} petak</div></div></div>
       <div class="btns"><button class="btn primary" id="doBuy" ${cost ? "" : "disabled"}>Beli</button><button class="btn" id="close">Tutup</button></div>`);
     panel.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => {
       const k = b.dataset.k, next = Math.max(0, qty[k] + Number(b.dataset.d));
       const probe = { ...qty, [k]: next };
       const slots = ITEM_IDS.reduce((s, x) => s + ITEMS[x].slot * probe[x], 0);
-      if (next > stock[k]) return toast("Stok agen tidak cukup");
-      if (next > dailyLeft(k, state.today.bought)) return toast(`Batas ${ITEMS[k].name.toLowerCase()} hari ini ${ITEMS[k].dailyMax}`);
-      if (used + slots > CAPACITY + 1e-9) return toast("Nampan penuh");
+      if (next > stock[k]) return toast("Stok di sini tidak cukup");
+      if (next > dailyLeft(k, state.today.bought)) return toast(`Hari ini hanya boleh beli ${ITEMS[k].dailyMax} ${ITEMS[k].name.toLowerCase()}`);
+      if (used + slots > CAPACITY + 1e-9) return toast("Nampan sudah penuh");
       qty[k] = next; render();
     }));
     $("close").addEventListener("click", () => { closeModal(); onClose && onClose(); });
@@ -104,7 +112,7 @@ export function openKulakan(agent, onClose) {
       const cost2 = ITEM_IDS.reduce((s, k) => s + buyPrice(k, agent) * qty[k], 0);
       if (cost2 > state.cash) return toast("Uang tidak cukup");
       for (const k of ITEM_IDS) if (qty[k]) { const err = buy(agent, k, qty[k]); if (err) return toast(err); qty[k] = 0; }
-      sfx("beli"); toast("Belanjaan masuk nampan");
+      sfx("beli"); toast("Belanjaan sudah masuk nampan");
       updateHud(); render();
     });
   };
@@ -123,8 +131,8 @@ export function openSale(npc, onDone) {
     clearInterval(timer);
     sfx(result.ok ? "koin" : "tolak");
     const items = result.ok ? Object.entries(result.sold).map(([k, q]) => `${q}× ${ITEMS[k].name}`).join(", ") : "";
-    open(`<h2 class="${result.ok ? "res-ok" : "res-bad"}">${result.ok ? "Laku!" : result.reason === "stok" ? "Stok habis" : "Tidak jadi…"}</h2>
-      <p>${result.ok ? `${items}<br><b>+${fmtRp(result.revenue)}</b>${result.fee ? `<br><span class="sub">Bagi hasil titipan −${fmtRp(result.fee)} → bersih ${fmtRp(result.revenue - result.fee)}</span>` : ""}` : result.reason === "stok" ? "Barang yang dicari tidak ada di nampan." : `${type.label} pergi. Coba harga atau pitch lain di pembeli berikutnya.`}</p>
+    open(`<h2 class="${result.ok ? "res-ok" : "res-bad"}">${result.ok ? "Laku!" : result.reason === "stok" ? "Barang habis" : "Tidak jadi beli"}</h2>
+      <p>${result.ok ? `${items}<br><b>+${fmtRp(result.revenue)}</b>${result.fee ? `<br><span class="sub">Dipotong untuk pemilik barang titipan −${fmtRp(result.fee)}, kamu terima ${fmtRp(result.revenue - result.fee)}</span>` : ""}` : result.reason === "stok" ? "Barang yang dicari tidak ada di nampanmu." : `${type.label} pergi karena harganya kurang cocok. Coba harga yang lebih murah di pembeli berikutnya.`}</p>
       <div class="btns"><button class="btn primary" id="ok">Lanjut</button></div>`);
     $("ok").addEventListener("click", () => { closeModal(); onDone(result); });
   };
@@ -140,11 +148,11 @@ export function openSale(npc, onDone) {
   const render = () => {
     const prices = Object.entries(PRICE_OPTIONS).map(([k, o]) =>
       `<button class="btn ${k === "normal" ? "primary" : ""}" data-price="${k}" ${hasStock ? "" : "disabled"}>${o.label}<div class="sub">${fmtRp(total(sellable, k))}</div></button>`).join("");
-    open(`<h2>${type.label} ingin beli</h2>
+    open(`<h2>${type.label} mau beli</h2>
       <div>${wantChips(npc.wants, state.inv)}</div>
-      ${hasStock ? "" : `<p class="res-bad"><b>Stok nampan tidak ada untuk pesanan ini.</b></p>`}
+      ${hasStock ? "" : `<p class="res-bad"><b>Barang yang dicari tidak ada di nampanmu.</b></p>`}
       ${saleTip ? `<p class="tip">${saleTip}</p>` : ""}
-      <p class="sub" style="margin:10px 0 2px">Pilih harga</p><div class="btns" style="margin-top:2px">${prices}</div>
+      <p class="sub" style="margin:10px 0 2px">Mau jual dengan harga berapa?</p><div class="btns" style="margin-top:2px">${prices}</div>
       <div class="bar"><i id="bar"></i></div>
       <div class="btns"><button class="btn" id="cancel">Batal</button></div>`);
     bar = $("bar");
@@ -169,11 +177,11 @@ export function openRazia(ctx, onChoose) {
   const canPay = state.cash >= FINE;
   sfx("siren");
   open(`<h2 class="res-bad">Razia!</h2>
-    <p>Petugas menghadangmu. Mau bagaimana?</p>
+    <p>Petugas menghadangmu. Apa yang mau kamu lakukan?</p>
     <div class="btns" style="flex-direction:column">
-      <button class="btn" data-c="kabur">Kabur <span class="sub">peluang sekitar ${kabur}% · stamina −35 · gagal = disita</span></button>
-      <button class="btn" data-c="sembunyi">Sembunyi <span class="sub">peluang sekitar ${sembunyi}% · lapak ditutup · gagal = disita</span></button>
-      <button class="btn primary" data-c="bayar" ${canPay ? "" : "disabled"}>Bayar denda ${fmtRp(FINE)} <span class="sub">${canPay ? "barang aman" : "uang kurang"}</span></button>
+      <button class="btn" data-c="kabur">Kabur <span class="sub">kemungkinan berhasil ${kabur}% · stamina −35 · kalau gagal, barangmu disita</span></button>
+      <button class="btn" data-c="sembunyi">Sembunyi <span class="sub">kemungkinan berhasil ${sembunyi}% · lapak ditutup · kalau gagal, barangmu disita</span></button>
+      <button class="btn primary" data-c="bayar" ${canPay ? "" : "disabled"}>Bayar denda ${fmtRp(FINE)} <span class="sub">${canPay ? "barangmu aman" : "uangmu kurang"}</span></button>
     </div>`);
   panel.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => onChoose(b.dataset.c)));
 }
@@ -189,11 +197,11 @@ export function openTebus(onClose) {
     const rows = state.confiscated.map((r, i) => {
       const cost = redeemCost(r);
       const list = Object.entries(r.items).map(([k, q]) => `${q}× ${ITEMS[k].name}`).join(", ");
-      return `<div class="row"><div class="grow"><b>${list}</b><div class="sub">Batas tebus: hari ${r.expiresDay}</div></div>
+      return `<div class="row"><div class="grow"><b>${list}</b><div class="sub">Ambil kembali paling lambat hari ${r.expiresDay}</div></div>
         <button class="btn primary" data-i="${i}">Tebus<div class="sub">${fmtRp(cost)}</div></button></div>`;
     }).join("");
-    open(`<h2>Pos Penertiban</h2>${rows || "<p>Tidak ada barang sitaan.</p>"}
-      <p class="sub">Kas ${fmtRp(state.cash)} · gorengan sitaan basi saat ganti hari.</p>
+    open(`<h2>Pos Penertiban · ambil barang yang disita</h2>${rows || "<p>Tidak ada barang yang disita.</p>"}
+      <p class="sub">Uangmu ${fmtRp(state.cash)} · gorengan yang disita basi saat ganti hari.</p>
       <div class="btns"><button class="btn" id="close">Tutup</button></div>`);
     panel.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
       const err = redeem(state, Number(b.dataset.i));
@@ -211,13 +219,13 @@ export function openRecap(r, onNext) {
   const laba = r.income - r.kulak - r.dibayar;
   open(`<h2>Hari ${r.day} selesai</h2>
     <div class="row"><div class="grow">Penjualan (${r.terjual} barang)</div><b>${fmtRp(r.income)}</b></div>
-    <div class="row"><div class="grow">Belanja kulakan</div><b>−${fmtRp(r.kulak)}</b></div>
-    <div class="row"><div class="grow">Biaya harian${r.dibayar < r.biaya ? " (kas kurang)" : ""}</div><b>−${fmtRp(r.dibayar)}</b></div>
+    <div class="row"><div class="grow">Belanja dagangan</div><b>−${fmtRp(r.kulak)}</b></div>
+    <div class="row"><div class="grow">Biaya harian${r.dibayar < r.biaya ? " (uang kurang)" : ""}</div><b>−${fmtRp(r.dibayar)}</b></div>
     <div class="row"><div class="grow"><b>Laba bersih</b></div><b class="${laba >= 0 ? "res-ok" : "res-bad"}">${fmtRp(laba)}</b></div>
     ${r.basi ? `<p class="sub">${r.basi} gorengan basi dibuang.</p>` : ""}
     ${r.titipanBalik ? `<p class="sub">${r.titipanBalik} air titipan yang belum laku dikembalikan.</p>` : ""}
-    ${r.hangus ? `<p class="sub res-bad">${r.hangus} sitaan hangus karena lewat batas tebus.</p>` : ""}
-    <p>Kas sekarang <b>${fmtRp(r.kas)}</b></p>
+    ${r.hangus ? `<p class="sub res-bad">${r.hangus} paket barang yang disita hangus karena tidak diambil tepat waktu.</p>` : ""}
+    <p>Uangmu sekarang <b>${fmtRp(r.kas)}</b></p>
     <div class="btns"><button class="btn primary" id="next">Mulai Hari ${r.day + 1}</button></div>`);
   $("next").addEventListener("click", () => { closeModal(); onNext(); });
 }
@@ -246,8 +254,8 @@ export function openMoney(pk, onChoose) {
   open(`<h2 class="res-ok">Ada uang jatuh!</h2>
     <p>Lembaran <b>${fmtRp(pk.amount)}</b> tergeletak di trotoar. Punya siapa?</p>
     <div class="btns" style="flex-direction:column">
-      <button class="btn primary" data-c="balik">Cari pemiliknya, balikin <span class="sub">reputasi +${MONEY_REP}</span></button>
-      <button class="btn" data-c="simpan">Simpan <span class="sub">kas +${fmtRp(pk.amount)} · Heat +${MONEY_HEAT} bila ada petugas dekat</span></button>
+      <button class="btn primary" data-c="balik">Cari pemiliknya dan kembalikan <span class="sub">reputasi +${MONEY_REP}</span></button>
+      <button class="btn" data-c="simpan">Simpan <span class="sub">uangmu +${fmtRp(pk.amount)} · petugas makin waspada ${MONEY_HEAT} poin kalau ada petugas dekat</span></button>
     </div>`);
   panel.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => { closeModal(); onChoose(b.dataset.c); }));
 }
@@ -259,7 +267,7 @@ export function openSultan(npc, onDone) {
   let t = 10, timer = 0;
   const end = (r) => { clearInterval(timer); closeModal(); onDone(r); };
   open(`<h2>Pembeli Sultan</h2>
-    <p>Mau borong <b>${offer.qty}× ${ITEMS[offer.item].name}</b> sekaligus.<br>Harga 1,6× lipat: <b>${fmtRp(offer.total)}</b></p>
+    <p>Mau borong <b>${offer.qty}× ${ITEMS[offer.item].name}</b> sekaligus.<br>Dia mau bayar 1,6 kali harga biasa: <b>${fmtRp(offer.total)}</b></p>
     <div class="bar"><i id="bar"></i></div>
     <div class="btns"><button class="btn primary" id="yes">Jual semua</button><button class="btn" id="no">Tolak</button></div>`);
   const bar = $("bar");
@@ -297,11 +305,11 @@ export function setTutorial(card) {
 export function openDarurat(onClose) {
   const rows = () => {
     const sta = Math.round(state.stamina);
-    open(`<h2>Mode Darurat</h2>
-      <p>Kas habis dan nampan kosong. Pilih cara bangkit:</p>
+    open(`<h2>Bantuan Modal</h2>
+      <p>Uangmu habis dan nampanmu kosong. Pilih salah satu cara untuk bangkit:</p>
       <div class="btns" style="flex-direction:column">
-        <button class="btn primary" data-c="titipan">Ambil titipan ${TITIPAN_QTY} air <span class="sub">tanpa modal · tiap air laku dipotong ${fmtRp(TITIPAN_FEE)} · sisa dikembalikan saat tutup hari</span></button>
-        <button class="btn" data-c="kerja" ${sta < SERABUTAN_STAMINA ? "disabled" : ""}>Kerja serabutan <span class="sub">+${fmtRp(SERABUTAN_PAY)} · stamina −${SERABUTAN_STAMINA} (sekarang ${sta}) · waktu berjalan</span></button>
+        <button class="btn primary" data-c="titipan">Ambil titipan ${TITIPAN_QTY} air <span class="sub">tanpa modal · setiap air yang laku, ${fmtRp(TITIPAN_FEE)} untuk pemilik barang · yang tidak laku dikembalikan saat tutup hari</span></button>
+        <button class="btn" data-c="kerja" ${sta < SERABUTAN_STAMINA ? "disabled" : ""}>Kerja serabutan <span class="sub">dapat ${fmtRp(SERABUTAN_PAY)} · stamina −${SERABUTAN_STAMINA} (sekarang ${sta}) · waktu tetap berjalan</span></button>
         <button class="btn" data-c="batal">Nanti saja</button>
       </div>`);
     panel.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => {
@@ -332,16 +340,16 @@ export function openNampan(onClose) {
   const titipan = Math.min(state.titipan || 0, state.inv.air || 0);
   const rows = have.map((k) => `
     <div class="row">${icon(k)}
-      <div class="grow"><b>${ITEMS[k].name}</b> × ${state.inv[k]}<div class="sub">${ITEMS[k].slot * state.inv[k]} slot · jual normal ${fmtRp(sellPrice(k, "normal"))}/buah${k === "air" && titipan ? ` · ${titipan} titipan (fee ${fmtRp(TITIPAN_FEE)}/buah)` : ""}${ITEMS[k].spoils ? " · basi saat ganti hari" : ""}</div></div>
+      <div class="grow"><b>${ITEMS[k].name}</b> × ${state.inv[k]}<div class="sub">${ITEMS[k].slot * state.inv[k]} petak · harga jual biasa ${fmtRp(sellPrice(k, "normal"))} per buah${k === "air" && titipan ? ` · ${titipan} titipan (${fmtRp(TITIPAN_FEE)} per buah untuk pemilik)` : ""}${ITEMS[k].spoils ? " · akan basi saat ganti hari" : ""}</div></div>
       <b>${fmtRp(sellPrice(k, "normal") * state.inv[k])}</b>
     </div>`).join("");
   const omzet = have.reduce((s, k) => s + sellPrice(k, "normal") * state.inv[k], 0);
   const modal0 = have.reduce((s, k) => s + ITEMS[k].kulak * state.inv[k], 0);
-  open(`<h2>Nampan <small>${used % 1 ? used.toFixed(1) : used}/${CAPACITY} slot</small></h2>
+  open(`<h2>Nampan <small>terisi ${used % 1 ? used.toFixed(1) : used} dari ${CAPACITY} petak</small></h2>
     <div class="tray">${grid}</div>
-    ${rows || `<p class="sub">Nampan kosong. Kulakan dulu di Pasar Induk atau Cabang Distrik.</p>`}
-    ${have.length ? `<div class="row"><div class="grow">Perkiraan omzet <span class="sub">(harga normal)</span><div class="sub">Modal kulak ${fmtRp(modal0)}</div></div><b>${fmtRp(omzet)}</b></div>` : ""}
-    ${state.confiscated.length ? `<p class="sub res-bad">${state.confiscated.length} paket barang disita. Tebus di Pos Penertiban.</p>` : ""}
+    ${rows || `<p class="sub">Nampanmu kosong. Belanja dagangan dulu di Pasar Induk atau Cabang Distrik.</p>`}
+    ${have.length ? `<div class="row"><div class="grow">Kalau semua laku <span class="sub">(harga biasa)</span><div class="sub">Modal belanja ${fmtRp(modal0)}</div></div><b>${fmtRp(omzet)}</b></div>` : ""}
+    ${state.confiscated.length ? `<p class="sub res-bad">${state.confiscated.length} paket barangmu disita. Ambil kembali di Pos Penertiban.</p>` : ""}
     <div class="btns"><button class="btn primary" id="close">Tutup</button></div>`);
   $("close").addEventListener("click", () => { closeModal(); onClose && onClose(); });
 }

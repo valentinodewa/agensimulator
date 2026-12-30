@@ -7,23 +7,23 @@ const goal = (id, title, text, done) => ({ id, kind: "goal", title, text, done }
 
 // text boleh berisi {served} dan {need} (diisi saat tampil).
 export const STEPS = [
-  goal("pasar", "1 · Ambil dagangan", "Kamu punya Rp50.000. Ikuti panah ke Pasar Induk (grosir termurah), lalu tekan tombol Kulakan.",
+  goal("pasar", "1 · Ambil dagangan", "Kamu punya uang Rp50.000. Ikuti panah ke Pasar Induk (tempat belanja termurah), lalu tekan tombol Belanja dagangan.",
     (c) => c.nearAgent === "agen_pasar_induk"),
-  goal("kulakan", "2 · Kulakan", "Nampan hanya 10 slot: air 1 slot, gorengan dan tisu 0,5. Coba beli 3 air, 6 gorengan, 4 tisu (8 slot). Gorengan basi saat ganti hari, jangan kebanyakan.",
+  goal("kulakan", "2 · Belanja dagangan", "Nampanmu punya 10 petak: 1 air memakan 1 petak, gorengan dan tisu masing-masing setengah petak. Coba beli 3 air, 6 gorengan, 4 tisu (jadi 8 petak). Gorengan basi saat ganti hari, jadi jangan terlalu banyak.",
     (c) => c.slots >= 5 && !c.modalOpen),
-  goal("layani", "3 · Layani pembeli ({served}/{need})", "Pembeli berminat punya gelembung ikon. Dekati yang ditunjuk panah sampai tombol Tawarkan muncul, lalu pilih harga. Satu pembeli bisa beli 2–3 barang sekaligus.",
+  goal("layani", "3 · Layani pembeli ({served}/{need})", "Pembeli yang mau beli punya gambar barang di atas kepalanya. Dekati yang ditunjuk panah, dia akan berhenti. Tekan tombol Tawarkan dagangan, lalu pilih harga. Satu pembeli bisa membeli 2–3 barang sekaligus.",
     (c) => c.served >= c.need),
-  goal("peron", "4 · Kenali Heat", "Halaman peron adalah zona larangan berjualan. Masuk ke sana (ikuti panah) untuk merasakan Heat.",
+  goal("peron", "4 · Tempat terlarang", "Halaman peron stasiun adalah tempat yang dilarang untuk berjualan. Masuk ke sana (ikuti panah) untuk melihat apa akibatnya.",
     (c) => c.restricted),
-  goal("jual_peron", "4 · Kenali Heat", "Layani pembeli di sini. Setiap transaksi di zona larangan menaikkan Heat, lihat meter di atas.",
+  goal("jual_peron", "4 · Tempat terlarang", "Coba jual ke pembeli di sini. Setiap jualan di tempat terlarang membuat petugas makin waspada. Lihat batang waspada di bagian atas layar.",
     (c) => c.heat >= 6),
-  info("info_heat", "Heat dan razia",
-    "Heat 25+ petugas waspada, 50+ mengejar, 75+ razia. Heat turun pelan di luar zona larangan, dan cepat saat lapak ditutup (tombol Tutup). Kalau tertangkap: kabur, sembunyi, atau bayar denda Rp10.000."),
-  goal("kaget", "5 · Kejadian tak terduga", "Di jalan bisa ada kendaraan ngebut, anjing di gang, banjir, mati lampu, sampai pembeli sultan. Sekarang ada uang jatuh di dekatmu, ambil (ikuti panah).",
+  info("info_heat", "Waspada petugas dan razia",
+    "Makin penuh batang waspada, makin galak petugasnya: mulai waspada, lalu mengejarmu, lalu razia. Batang itu turun pelan kalau kamu berjualan di tempat yang boleh, dan turun cepat kalau lapak ditutup (tombol Tutup lapak). Kalau tertangkap, kamu bisa kabur, sembunyi, atau bayar denda Rp10.000."),
+  goal("kaget", "5 · Kejadian tak terduga", "Di jalan bisa ada kendaraan ngebut, anjing di gang, banjir, mati lampu, sampai pembeli kaya (sultan). Sekarang ada uang jatuh di dekatmu, ambil (ikuti panah).",
     (c) => c.pickups >= 1),
-  goal("tutup", "6 · Tutup hari", "Cukup latihannya. Buka Menu (kanan atas) lalu pilih Tutup Hari untuk melihat rekap laba.",
+  goal("tutup", "6 · Tutup hari", "Latihan cukup. Buka Menu (kanan atas), lalu pilih Tutup Hari untuk melihat untung-rugimu.",
     (c) => c.recap),
-  info("selesai", "Tutorial selesai", "Mulai besok jam berjalan normal, pembeli lebih ramai, dan petugas lebih jeli. Target: kas Rp250.000 untuk naik ke Tier 2. Selamat berjualan!"),
+  info("selesai", "Tutorial selesai", "Mulai besok waktu berjalan normal, pembeli lebih ramai, dan petugas lebih teliti. Targetmu: kumpulkan uang Rp250.000 untuk naik ke tahap 2. Selamat berjualan!"),
 ];
 
 export const stepOf = (i) => STEPS[i] || null;

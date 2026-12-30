@@ -113,7 +113,10 @@ export const sultanAlive = () => npcs.some((n) => n.sultan);
 
 export function seedNpcs(n = 5, p = ppos) { ppos = { i: p.i, j: p.j }; for (let k = 0; k < n; k++) spawn(true); }
 
-export function updateNpcs(dt, playerPos, now = Date.now()) {
+// Pembeli yang mau beli berhenti dan menghadap pemain begitu pemain mendekat (dan lapak buka), supaya mudah ditawari.
+// Berhenti paling lama PAUSE_MAX detik per pembeli, agar tidak menghalangi jalan selamanya.
+const PAUSE_RANGE = 3.2, PAUSE_MAX = 10;
+export function updateNpcs(dt, playerPos, now = Date.now(), offering = false) {
   ppos = playerPos;
   spawnIn -= dt;
   if (spawnIn <= 0) {
@@ -128,6 +131,9 @@ export function updateNpcs(dt, playerPos, now = Date.now()) {
     if (n.mode === "walk" && shelters(n, now)) { npcs.splice(k, 1); continue; } // hujan: berteduh
     if (n.stand && n.mode === "walk") { n.frame = 0; face(n, playerPos.i - n.i, playerPos.j - n.j); continue; }
     if (n.mode === "talk") { n.frame = 0; face(n, playerPos.i - n.i, playerPos.j - n.j); continue; }
+    if (offering && n.wants && (n.pausedFor || 0) < PAUSE_MAX && Math.hypot(n.i - playerPos.i, n.j - playerPos.j) <= PAUSE_RANGE) {
+      n.pausedFor = (n.pausedFor || 0) + dt; n.frame = 0; face(n, playerPos.i - n.i, playerPos.j - n.j); continue;
+    }
     const dx = n.to[0] - n.i, dy = n.to[1] - n.j, dist = Math.hypot(dx, dy);
     const step = n.speed * dt;
     if (dist <= step) { npcs.splice(k, 1); continue; }

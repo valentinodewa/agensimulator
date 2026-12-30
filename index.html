@@ -15,7 +15,8 @@
   .chip.rep-25 { border-color: #8fbf6a; } .chip.rep-50 { border-color: #5fa8d8; } .chip.rep-75 { border-color: #ffcc33; }
   .chip { background: rgba(43,29,14,.82); color: #fff; border: 2px solid var(--edge); border-radius: 8px; padding: 7px 10px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
   .chip small { font-weight: 400; opacity: .75; }
-  #action { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 18px; min-width: 120px; min-height: 56px; padding: 0 20px; display: none; font: 800 17px system-ui, sans-serif; color: var(--ink); background: var(--paper2); border: 3px solid var(--edge); border-radius: 12px; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+  /* Tombol aksi duduk DI ATAS deretan tombol kontrol, jadi selebar apa pun tulisannya tidak pernah menimpa tombol lain. */
+  #action { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 88px; min-width: 120px; max-width: min(320px, calc(100vw - 32px)); min-height: 56px; padding: 4px 18px; display: none; align-items: center; justify-content: center; gap: 10px; font: 800 17px system-ui, sans-serif; line-height: 1.15; text-align: left; color: var(--ink); background: var(--paper2); border: 3px solid var(--edge); border-radius: 12px; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
   #action:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
   #modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.45); z-index: 5; }
   #panel { width: min(560px, 94vw); max-height: 92vh; overflow: auto; background: var(--paper); color: var(--ink); border: 3px solid var(--edge); border-radius: 14px; padding: 14px 16px; font: 15px/1.35 system-ui, sans-serif; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
@@ -63,8 +64,11 @@
   body[data-heat=dikejar] #heatglow { box-shadow: inset 0 0 70px rgba(214,58,42,.4); }
   body[data-heat=razia] #heatglow { box-shadow: inset 0 0 90px rgba(214,58,42,.65); animation: pulse 0.9s infinite alternate; }
   @keyframes pulse { to { box-shadow: inset 0 0 130px rgba(214,58,42,.9); } }
-  #controls { position: fixed; right: max(150px, calc(env(safe-area-inset-right) + 150px)); bottom: 18px; display: flex; gap: 8px; }
-  #controls .btn { min-width: 64px; min-height: 56px; padding: 0 10px; box-shadow: 0 4px 0 var(--edge); touch-action: none; }
+  #controls { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 18px; display: flex; gap: 8px; }
+  #controls .btn { min-width: 64px; min-height: 56px; padding: 3px 8px; box-shadow: 0 4px 0 var(--edge); touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13px; line-height: 1.1; }
+  .ic { width: 28px; height: 28px; object-fit: contain; flex: none; pointer-events: none; }
+  #action .ic { width: 34px; height: 34px; }
+  #action small { display: block; font: 600 12px system-ui, sans-serif; opacity: .8; }
   #controls .btn.hold { background: #fff3c4; transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
   #home { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(235,245,255,.14); -webkit-backdrop-filter: blur(9px) saturate(1.25); backdrop-filter: blur(9px) saturate(1.25); overflow: auto; }
   body.in-home #topbar, body.in-home #controls, body.in-home #btnMenu, body.in-home #action, body.in-home #hud { display: none; }
@@ -142,10 +146,10 @@
 <div id="topbar"></div>
 <div id="eventbar"></div>
 <div id="controls">
-  <button id="btnTray" class="btn" type="button">Nampan</button>
-  <button id="btnDash" class="btn" type="button">Lari</button>
-  <button id="btnStall" class="btn" type="button">Tutup</button>
-  <button id="btnEat" class="btn" type="button">Makan</button>
+  <button id="btnTray" class="btn" type="button"><img class="ic" src="assets/ikon_tombol/kotak.png" alt=""><span>Nampan</span></button>
+  <button id="btnDash" class="btn" type="button"><img class="ic" src="assets/ikon_tombol/lari.png" alt=""><span>Lari</span></button>
+  <button id="btnStall" class="btn" type="button"><img class="ic" src="assets/ikon_tombol/jam.png" alt=""><span>Tutup lapak</span></button>
+  <button id="btnEat" class="btn" type="button"><img class="ic" src="assets/ikon_barang/gorengan.png" alt=""><span>Makan</span></button>
 </div>
 <button id="action" type="button"></button>
 <div id="modal"><div id="panel"></div></div>
@@ -156,7 +160,7 @@
 <div id="stickBase" class="stick"></div>
 <div id="stickKnob" class="stick"></div>
 <div id="home" hidden></div>
-<button id="btnMenu" class="btn" type="button" aria-label="Menu">Menu</button>
+<button id="btnMenu" class="btn" type="button" aria-label="Menu"><img class="ic" src="assets/ikon_tombol/menu.png" alt="" style="width:20px;height:20px;vertical-align:-4px;margin-right:6px">Menu</button>
 <div id="loading">Memuat aset…</div>
 <div id="rotate"><div>Putar HP ke posisi miring<br>untuk bermain</div></div>
 <script>
