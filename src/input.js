@@ -11,11 +11,11 @@ export function createInput(canvas) {
   let stick = null; // { id, ox, oy, x, y }
 
   addEventListener("keydown", (e) => {
-    if (e.code.startsWith("Shift")) shift = true;
+    if ((e.code || "").startsWith("Shift")) shift = true;
     if (KEYS[e.code]) { down.add(KEYS[e.code]); e.preventDefault(); }
   });
   addEventListener("keyup", (e) => {
-    if (e.code.startsWith("Shift")) shift = false;
+    if ((e.code || "").startsWith("Shift")) shift = false;
     if (KEYS[e.code]) down.delete(KEYS[e.code]);
   });
   addEventListener("blur", () => { down.clear(); shift = false; dashBtn = false; stick = null; hideStick(); });
