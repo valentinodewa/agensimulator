@@ -112,3 +112,10 @@ begin
 end $$;
 drop trigger if exists saves_keep_gender on public.saves;
 create trigger saves_keep_gender before update on public.saves for each row execute function public.keep_gender();
+
+-- ───────── Hak akses tabel (proyek Supabase baru tidak memberi hak ini otomatis) ─────────
+-- RLS tetap berlaku: policy di atas yang menentukan baris mana yang boleh dilihat/diubah.
+grant usage on schema public to anon, authenticated;
+grant select on public.events to anon, authenticated;
+grant select, insert, update on public.saves to authenticated;
+grant select on public.admins to authenticated;
