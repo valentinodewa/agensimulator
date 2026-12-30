@@ -185,29 +185,38 @@ for (let j = 49; j <= 70; j += 5) for (let i = 23; i <= 35; i += 5) {
 }
 // sisa bangunan mengikuti ukuran dan jenis bangunan OSM di tiap lokasi; dekat jalan besar lebih komersial
 const majorDist = (i, j) => { let m = 99; for (const r of roads) { if (r.w < 2) continue; const q = roadRect(r); m = Math.min(m, Math.max(q.i0 - i, 0, i - q.i1) + Math.max(q.j0 - j, 0, j - q.j1)); } return m; };
-// Baliho sponsor (BL-01..): berdiri di lahan kosong 3-8 tile dari jalan besar, saling berjarak. Gambar sponsor diisi lewat dashboard admin.
-// w x h = footprint (sumbu i x j); model = nama sprite di assets/baliho/.
-const BALIHO = [
-  ["baliho_tiang", 2, 1], ["baliho_dua_tiang", 3, 1], ["baliho_potret", 1, 1], ["baliho_atap", 3, 2],
-  ["baliho_tiang", 2, 1], ["baliho_halte", 1, 1], ["baliho_dua_tiang", 3, 1], ["baliho_tiang", 2, 1],
-  ["baliho_potret", 1, 1], ["baliho_halte", 1, 1], ["baliho_atap", 3, 2], ["baliho_tiang", 2, 1],
-];
-const freeRect = (i, j, w, h) => { for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (!inMap(i + a, j + b) || occ[j + b][i + a] !== 0) return false; return true; };
 const placedBL = [];
-BALIHO.forEach(([model, w, h], k) => {
-  const cand = [];
-  for (let j = 2; j < ROWS - 2; j++) for (let i = 2; i < COLS - 2; i++) {
-    if (!freeRect(i, j, w, h)) continue;
-    const d = majorDist(i, j);
-    if (d < 3 || d > 8) continue;
-    if (placedBL.some(([a, b]) => Math.hypot(a - i, b - j) < 13)) continue;
-    cand.push([i, j]);
+// Baliho sponsor (BL-01..): posisi tetap supaya tidak bergeser tiap peta dibuat ulang. Gambar sponsor diisi lewat dashboard admin.
+// [model, w, h, i, j, dekat?]  w x h = footprint (sumbu i x j). Bila "dekat" diberi, posisi dicari terdekat dari (i, j) yang tidak tertutup bangunan.
+const BALIHO = [
+  ["baliho_tiang", 2, 1, 44, 31], ["baliho_dua_tiang", 3, 1, 93, 69], ["baliho_potret", 1, 1, 28, 4], ["baliho_atap", 3, 2, 19, 38],
+  ["baliho_tiang", 2, 1, 14, 68], ["baliho_halte", 1, 1, 14, 26, true], ["baliho_dua_tiang", 3, 1, 87, 41], ["baliho_tiang", 2, 1, 64, 43, true],
+  ["baliho_potret", 1, 1, 77, 77], ["baliho_halte", 1, 1, 28, 28], ["baliho_atap", 3, 2, 62, 78], ["baliho_tiang", 2, 1, 4, 51],
+  ["baliho_dua_tiang", 3, 1, 36, 70, true],   // BL-13: perempatan Jl. Stasiun x Jl. Wonokromo Selatan (dekat masjid/SPBU)
+  ["baliho_tiang", 2, 1, 36, 50, true],       // BL-14: perempatan Jl. Stasiun x Jl. Pasar (dekat stasiun)
+];
+for (let k = 0; k < 12; k++) rng();   // menjaga urutan angka acak peta lain seperti sebelumnya
+// Bidang depan baliho (arah layar bawah) harus kosong, kalau tidak gambarnya tertutup bangunan.
+const FRONT = 3;
+const zoneOf = (i, j, w, h) => { const z = []; for (let b = j - 1; b < j + h + FRONT; b++) for (let a = i - 1; a < i + w + FRONT; a++) if (inMap(a, b) && !(a >= i && a < i + w && b >= j && b < j + h)) z.push([a, b]); return z; };
+const clearFront = (i, j, w, h) => zoneOf(i, j, w, h).every(([a, b]) => occ[b][a] !== 6);
+const okBase = (i, j, w, h) => { for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (!inMap(i + a, j + b) || ![0, 2].includes(occ[j + b][i + a]) || ground[j + b][i + a] === T.aspal || ground[j + b][i + a] === T.air) return false; return true; };
+BALIHO.forEach(([model, w, h, i0, j0, near], k) => {
+  let best = null;
+  if (!near) best = [i0, j0];
+  else for (let r = 0; r <= 14 && !best; r++) for (let dj = -r; dj <= r && !best; dj++) for (let di = -r; di <= r; di++) {
+    if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+    const i = i0 + di, j = j0 + dj;
+    if (okBase(i, j, w, h) && clearFront(i, j, w, h) && !placedBL.some(([a, b]) => Math.hypot(a - i, b - j) < 8)) { best = [i, j]; break; }
   }
-  if (!cand.length) throw new Error(`tidak ada tempat untuk baliho BL-${String(k + 1).padStart(2, "0")}`);
-  const [i, j] = pick(cand);
+  const id = `BL-${String(k + 1).padStart(2, "0")}`;
+  if (!best) throw new Error(`tidak ada tempat untuk baliho ${id}`);
+  const [i, j] = best;
+  if (!clearFront(i, j, w, h)) throw new Error(`baliho ${id} tertutup bangunan di (${i},${j})`);
   placedBL.push([i, j]);
+  for (const [a, b] of zoneOf(i, j, w, h)) if (occ[b][a] === 0) occ[b][a] = 2;   // sisakan ruang di depannya: infill tak boleh menutupi
   for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { occ[j + b][i + a] = 6; ground[j + b][i + a] = T.trotoar; }
-  buildings.push({ id: `BL-${String(k + 1).padStart(2, "0")}`, sprite: model, i, j, n: Math.max(w, h), w, h, baliho: true });
+  buildings.push({ id, sprite: model, i, j, n: Math.max(w, h), w, h, baliho: true });
 });
 for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
   if (occ[j][i] !== 0 || covAvg(i, j, 1) < 0.18 || rng() > 0.92) continue;
