@@ -192,7 +192,7 @@ const BALIHO = [
   ["baliho_tiang", 2, 1, 44, 31], ["baliho_dua_tiang", 3, 1, 93, 69], ["baliho_potret", 1, 1, 28, 4], ["baliho_atap", 3, 2, 19, 38],
   ["baliho_tiang", 2, 1, 14, 68], ["baliho_halte", 1, 1, 14, 26, true], ["baliho_dua_tiang", 3, 1, 87, 41], ["baliho_tiang", 2, 1, 64, 43, true],
   ["baliho_potret", 1, 1, 77, 77], ["baliho_halte", 1, 1, 28, 28], ["baliho_atap", 3, 2, 62, 78], ["baliho_tiang", 2, 1, 4, 51],
-  ["baliho_dua_tiang", 3, 1, 36, 70, true],   // BL-13: perempatan Jl. Stasiun x Jl. Wonokromo Selatan (dekat masjid/SPBU)
+  ["baliho_dua_tiang", 3, 1, 34, 70],   // BL-13: perempatan Jl. Stasiun x Jl. Wonokromo Selatan (dekat masjid/SPBU)
   ["baliho_tiang", 2, 1, 36, 50, true],       // BL-14: perempatan Jl. Stasiun x Jl. Pasar (dekat stasiun)
 ];
 for (let k = 0; k < 12; k++) rng();   // menjaga urutan angka acak peta lain seperti sebelumnya
