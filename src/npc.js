@@ -115,7 +115,9 @@ export function seedNpcs(n = 5, p = ppos) { ppos = { i: p.i, j: p.j }; for (let 
 
 // Pembeli yang mau beli berhenti dan menghadap pemain begitu pemain mendekat (dan lapak buka), supaya mudah ditawari.
 // Berhenti paling lama PAUSE_MAX detik per pembeli, agar tidak menghalangi jalan selamanya.
-const PAUSE_RANGE = 3.2, PAUSE_MAX = 10;
+// Jarak tawar: pembeli berhenti tepat saat tombol Tawarkan muncul (nearestBuyer memakai jarak yang sama).
+export const OFFER_RANGE = 2.0;
+const PAUSE_RANGE = OFFER_RANGE, PAUSE_MAX = 10;
 export function updateNpcs(dt, playerPos, now = Date.now(), offering = false) {
   ppos = playerPos;
   spawnIn -= dt;
@@ -152,7 +154,7 @@ function face(n, di, dj) {
 }
 
 // Pembeli berminat terdekat dalam jangkauan.
-export function nearestBuyer(p, range = 1.7) {
+export function nearestBuyer(p, range = OFFER_RANGE) {
   let best = null, bd = range;
   for (const n of npcs) {
     if (!n.wants || n.mode !== "walk") continue;

@@ -162,7 +162,9 @@ const withGap = (i, j, n, gapJ) => {                      // celah 1 tile di sis
   for (let b = 0; b <= n; b++) if (inMap(i + n, j + b) && occ[j + b][i + n] === 0) occ[j + b][i + n] = 2;
   if (gapJ) for (let a = 0; a <= n; a++) if (inMap(i + a, j + n) && occ[j + n][i + a] === 0) occ[j + n][i + a] = 2;
 };
-const flip = (id) => (rng() < 0.5 ? id + ".f" : id);
+// Bangunan berpapan nama tidak boleh dicermin (tulisan jadi terbalik). rng() tetap dipanggil supaya peta lain tidak berubah.
+const SIGNED = /^(ruko_roti|ruko_soto|ruko_toko)\./;
+const flip = (id) => { const f = rng() < 0.5; return f && !SIGNED.test(id) ? id + ".f" : id; };
 let cnt = 0;
 const add = (cat, i, j, n, gapJ = rng() < 0.7) => { place(`b${++cnt}`, flip(pick(CATALOG[cat])), i, j, n); withGap(i, j, n, gapJ); };
 
