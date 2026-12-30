@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Asongan Simulator</title>
+<style>
+  :root { --ink: #2b1d0e; --paper: #f6e3b4; --paper2: #e9c97f; --edge: #8a5a1f; --ok: #3d8b3d; --bad: #b53a2a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px system-ui, sans-serif; color: var(--ink); background: #f8f1de; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; } h2 { font-size: 16px; margin: 0 0 10px; }
+  section { background: var(--paper); border: 3px solid var(--edge); border-radius: 12px; padding: 14px; }
+  .btn { min-height: 44px; padding: 0 14px; font: 700 15px system-ui, sans-serif; color: var(--ink); background: var(--paper2); border: 3px solid var(--edge); border-radius: 10px; cursor: pointer; }
+  .btn.on { background: #fff3c4; outline: 3px solid var(--ok); } .btn.primary { background: #9bd36a; } .btn.danger { background: #e0614f; color: #fff; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .row > * { flex: 1 1 auto; }
+  select, input { min-height: 44px; padding: 0 10px; font: 15px system-ui, sans-serif; border: 3px solid var(--edge); border-radius: 10px; background: #fffaf0; color: var(--ink); }
+  .types .btn { flex: 1 1 30%; text-align: left; } .types small { display: block; font-weight: 500; opacity: .75; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(138,90,31,.3); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 12px; }
+  .t-hujan { background: #3b79c4; } .t-razia { background: #c4372b; } .t-konser { background: #8a3fb8; }
+  .msg { min-height: 1.3em; margin: 8px 0 0; } .msg.bad { color: var(--bad); } .msg.ok { color: var(--ok); }
+  .muted { opacity: .65; } .hidden { display: none !important; }
+  dialog { border: 3px solid var(--edge); border-radius: 14px; background: var(--paper); color: var(--ink); max-width: 420px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.45); } dialog form { display: grid; gap: 12px; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Admin · Event Live</h1><div class="row" style="flex:none"><span id="who" class="muted"></span><button id="out" class="btn hidden" type="button">Keluar</button></div></header>
+
+  <section id="login" class="hidden">
+    <h2>Masuk admin</h2>
+    <form id="lf" class="row">
+      <input id="em" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="pw" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Masuk</button>
+    </form>
+    <p id="lmsg" class="msg"></p>
+  </section>
+
+  <div id="panel" class="hidden" style="display:grid;gap:16px">
+    <section>
+      <h2>Kirim event</h2>
+      <div class="row types" id="types"></div>
+      <div class="row" style="margin-top:10px">
+        <select id="area" aria-label="Area"></select>
+        <select id="mins" aria-label="Durasi">
+          <option value="5">5 menit</option><option value="10" selected>10 menit</option><option value="15">15 menit</option><option value="30">30 menit</option><option value="60">60 menit</option>
+        </select>
+        <button id="send" class="btn primary" type="button" disabled>Kirim…</button>
+      </div>
+      <p id="smsg" class="msg"></p>
+    </section>
+
+    <section>
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sedang aktif</h2><button id="kill" class="btn danger" type="button" style="flex:none">Matikan semua</button></div>
+      <div id="activeList" class="scroll" style="margin-top:10px"></div>
+    </section>
+
+    <section>
+      <h2>Riwayat (30 terakhir)</h2>
+      <div id="hist" class="scroll"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlg"><form method="dialog"><p id="dmsg" style="margin:0"></p><div class="row"><button class="btn" value="no">Batal</button><button id="dyes" class="btn primary" value="yes">Ya, lanjut</button></div></form></dialog>
+<script type="module" src="src/admin.js"></script>
+</body>
+</html>

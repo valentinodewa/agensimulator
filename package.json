@@ -1,0 +1,9 @@
+{
+  "name": "asongan-simulator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/economy.test.js tests/heat.test.js tests/events.test.js tests/stamina.test.js tests/moments.test.js tests/tutorial.test.js tests/recolor.test.js tests/darurat.test.js tests/audio.test.js tests/avatar.test.js",
+    "serve": "python tools/serve.py 8765"
+  }
+}

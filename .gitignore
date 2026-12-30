@@ -1,0 +1,9 @@
+# sumber mentah & berkas sementara (tetap ada di komputer, tidak diunggah)
+/*.jpeg
+/data/*
+!/data/wonokromo_osm.json
+node_modules/
+__pycache__/
+*.pyc
+.claude/
+.env

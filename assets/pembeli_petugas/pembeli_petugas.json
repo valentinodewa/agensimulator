@@ -1,0 +1,20 @@
+{
+ "frame": [
+  117,
+  214
+ ],
+ "cols": 5,
+ "rows": [
+  "warga_depan",
+  "warga_belakang",
+  "ojol_depan",
+  "ojol_belakang",
+  "anakkos_depan",
+  "anakkos_belakang",
+  "pekerja_depan",
+  "pekerja_belakang",
+  "petugas_depan",
+  "petugas_belakang"
+ ],
+ "anchor": "bottom-center"
+}
