@@ -165,8 +165,7 @@
     function show(msg) {
       var d = document.getElementById("fatal");
       if (!d) { d = document.createElement("pre"); d.id = "fatal"; d.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#300;color:#fdd;padding:10px;border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:60vh;overflow:auto"; document.body.appendChild(d); }
-      d.textContent += msg + "
-";
+      d.textContent += msg + "\n";
     }
     addEventListener("error", function (e) { show("Galat: " + (e.message || (e.target && (e.target.src || e.target.href)) || "gagal memuat") + " — muat ulang halaman (tarik ke bawah / tutup-buka tab)"); }, true);
     addEventListener("unhandledrejection", function (e) { show("Galat: " + (e.reason && e.reason.message || e.reason)); });
